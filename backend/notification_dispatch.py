@@ -102,8 +102,9 @@ async def _send_push_to_user(db, user_id: str, payload: dict) -> None:
                 logger.warning("Push send failed for user %s: %s", user_id, exc)
 
 
-async def dispatch_season_open(db, league: dict) -> None:
-    """Trigger 1 — fires when a new league is created (status=registration)."""
+async def dispatch_season_open(db, league: dict, seen: Optional[set] = None) -> None:
+    """Trigger 1 — fires when a new league is created (status=registration).
+    Pass the same `seen` set across several leagues to contact each address only once."""
     city = league.get("city", "")
     sport = league.get("sport", "")
     league_id = str(league.get("id") or league.get("_id", ""))
@@ -127,6 +128,10 @@ async def dispatch_season_open(db, league: dict) -> None:
             name = user["name"] if user else "Player"
             email = interest["email"]
             channels = interest.get("channels", ["email"])
+            if seen is not None:
+                if email.lower() in seen:
+                    continue
+                seen.add(email.lower())
 
             if "email" in channels:
                 email_service.schedule(email_service.send_season_open(

@@ -11,6 +11,7 @@ import PlayerInsightsTab from "../components/PlayerInsightsTab";
 import { AuditLogTab, TeamTab } from "../components/AdminSecurityTabs";
 import DashboardTab from "../components/DashboardTab";
 import LeagueOverviewDrawer from "../components/LeagueOverviewDrawer";
+import ComingSoonAdmin from "../components/ComingSoonAdmin";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
 import { useSiteSettings } from "../contexts/SiteSettingsContext";
@@ -604,6 +605,7 @@ export default function AdminDashboard() {
         {/* Manage Leagues Tab */}
         {tab === "leagues" && <IncompleteTeamsCard />}
         {tab === "leagues" && <LeagueWaitlistCard />}
+        {tab === "leagues" && <ComingSoonAdmin onLeaguesChanged={fetchLeagues} />}
         {tab === "leagues" && <PartnerMatchingPanel />}
         {tab === "leagues" && <ChallengeDisputesPanel />}
         {tab === "leagues" && (

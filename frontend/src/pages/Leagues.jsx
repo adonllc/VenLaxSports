@@ -7,6 +7,7 @@ import { Search, MapPin, ArrowRight, CalendarDays } from "lucide-react";
 import platformConfig, { activeSports } from "../config/platformConfig";
 import { useSiteSettings } from "../contexts/SiteSettingsContext";
 import NotifyMeModal from "../components/NotifyMeModal";
+import ComingSoonCards from "../components/ComingSoonCards";
 import { useAuth } from "../contexts/AuthContext";
 import useDocumentMeta from "../hooks/useDocumentMeta";
 import Slant from "../components/Slant";
@@ -212,6 +213,7 @@ export default function Leagues() {
                 );
               })}
             </div>
+            <ComingSoonCards />
           </div>
         ) : (
           <>
@@ -347,6 +349,7 @@ export default function Leagues() {
                 {opensSoon.length > 0 && (
                   <LeagueGroup title="Opens soon" hint="Not open in these cities yet. Tap Notify me and we will tell you first." leagues={opensSoon} testId="group-opens-soon" navigate={navigate} waitlist={waitlist} />
                 )}
+                <ComingSoonCards sport={filters.sport} search={filters.search} city={cityActive} />
                 {running.length > 0 && (
                   <LeagueGroup title="Running now" hint="These leagues have started. Join the waitlist and we place you if a spot opens." leagues={running} testId="group-running" navigate={navigate} waitlist={waitlist} />
                 )}
