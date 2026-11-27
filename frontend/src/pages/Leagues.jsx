@@ -213,7 +213,7 @@ export default function Leagues() {
                 );
               })}
             </div>
-            <ComingSoonCards />
+            {user && <ComingSoonCards />}
           </div>
         ) : (
           <>
