@@ -185,7 +185,7 @@ def test_dashboard_route_returns_numbers_and_hides_names_without_player_access(m
     db.player_leagues.docs += regs
     db.payment_transactions.docs.extend([{"status": "pending_admin", "method": "zelle"},
                                          {"status": "pending_zelle", "method": "zelle"}])   # started only: not in the queue
-    db.email_jobs.docs.append({"failed": 2, "started_at": ago(3)})
+    db.email_jobs.docs.append({"failed": 2, "started_at": (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()})   # the route uses the real clock
 
     full = run(routes.dashboard(as_admin(db, monkeypatch), "", "", "", "", ""))
     assert full["players"]["total"] == 5 and full["pending"]["zelle_payments"] == 1
