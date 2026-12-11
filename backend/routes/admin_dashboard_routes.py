@@ -45,7 +45,7 @@ async def dashboard(request: Request, date_from: str = "", date_to: str = "", sp
 
     # Things that need an admin's attention, straight from the queues that hold them.
     data["pending"] = {
-        "zelle_payments": await db.payment_transactions.count_documents({"status": {"$in": ["pending_admin", "pending_zelle"]}}),
+        "zelle_payments": await db.payment_transactions.count_documents({"status": "pending_admin", "method": "zelle"}),   # same rows as the Zelle queue; "pending_zelle" is only an unfinished start
         "open_disputes": await db.disputes.count_documents({"status": {"$in": list(match_view.OPEN_DISPUTE)}}),
         "doubles_waiting_for_partner": await db.doubles_invites.count_documents({"status": {"$in": ["pending", "initiator_paid"]}}),
     }
