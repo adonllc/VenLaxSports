@@ -183,7 +183,8 @@ def test_dashboard_route_returns_numbers_and_hides_names_without_player_access(m
     users, regs, _ = dataset()
     db.users.docs += users
     db.player_leagues.docs += regs
-    db.payment_transactions.docs.append({"status": "pending_zelle"})
+    db.payment_transactions.docs.extend([{"status": "pending_admin", "method": "zelle"},
+                                         {"status": "pending_zelle", "method": "zelle"}])   # started only: not in the queue
     db.email_jobs.docs.append({"failed": 2, "started_at": ago(3)})
 
     full = run(routes.dashboard(as_admin(db, monkeypatch), "", "", "", "", ""))
