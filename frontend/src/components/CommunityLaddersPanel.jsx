@@ -11,6 +11,7 @@ export default function CommunityLaddersPanel() {
   const [rows, setRows] = useState([]);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
+  const [edit, setEdit] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -34,6 +35,31 @@ export default function CommunityLaddersPanel() {
     }
   };
 
+  const send = async (id, request, done) => {
+    setBusy(id);
+    setMsg("");
+    try {
+      await request();
+      setEdit(null);
+      setMsg(done);
+      await load();
+    } catch (e) {
+      setMsg(apiError(e));
+    } finally {
+      setBusy("");
+    }
+  };
+  const save = (e) => {
+    e.preventDefault();
+    const { id, ...body } = edit;
+    body.max_participants = Number(body.max_participants);
+    send(id, () => axios.patch(`${API}/community-ladders/${id}`, body, { withCredentials: true }), "Saved.");
+  };
+  const remove = (l) => window.confirm(`Delete "${l.name}" for good? This cannot be undone.`) &&
+    send(l.id, () => axios.delete(`${API}/community-ladders/${l.id}`, { withCredentials: true }), "Deleted.");
+  const set = (k) => (e) => setEdit((f) => ({ ...f, [k]: e.target.value }));
+  const field = "text-sm px-3 py-2 border border-gray-200 bg-white";
+
   if (rows.length === 0) return null;
   return (
     <div className="bg-white overflow-hidden mt-6" style={box} data-testid="community-ladders-panel">
@@ -56,7 +82,26 @@ export default function CommunityLaddersPanel() {
                 {l.status === "active" && <button onClick={() => run(l.id, "pause")} disabled={busy === l.id} className="text-xs font-semibold underline" data-testid={`community-ladder-pause-${l.id}`}>Pause</button>}
                 {l.status === "paused" && <button onClick={() => run(l.id, "resume")} disabled={busy === l.id} className="text-xs font-semibold underline" data-testid={`community-ladder-resume-${l.id}`}>Resume</button>}
                 {["active", "paused"].includes(l.status) && <button onClick={() => window.confirm(`Close "${l.name}"?`) && run(l.id, "close", { reason: "closed by an admin" })} disabled={busy === l.id} className="text-xs font-semibold underline" style={{ color: "#B42318" }} data-testid={`community-ladder-close-${l.id}`}>Close</button>}
+                {!["completed", "closed", "expired"].includes(l.status) && <button onClick={() => setEdit({ id: l.id, name: l.name, description: l.description || "", max_participants: l.max_participants, visibility: l.visibility, join_mode: l.join_mode })} className="text-xs font-semibold underline" data-testid={`community-ladder-edit-${l.id}`}>Edit</button>}
+                <button onClick={() => remove(l)} disabled={busy === l.id} className="text-xs font-semibold underline" style={{ color: "#B42318" }} data-testid={`community-ladder-delete-${l.id}`}>Delete</button>
               </div>
+              {edit?.id === l.id && (
+                <form onSubmit={save} className="w-full flex flex-wrap gap-2 items-center" data-testid="community-ladder-edit-form">
+                  <input className={field} value={edit.name} onChange={set("name")} minLength={3} maxLength={60} required aria-label="Name" />
+                  <input className={`${field} flex-1`} value={edit.description} onChange={set("description")} maxLength={500} placeholder="Description" aria-label="Description" />
+                  <select className={field} value={edit.max_participants} onChange={set("max_participants")} aria-label="Maximum players">
+                    {[4, 8, 16, 32].map((n) => <option key={n} value={n}>{n} max</option>)}
+                  </select>
+                  <select className={field} value={edit.visibility} onChange={set("visibility")} aria-label="Visibility">
+                    <option value="public">Public</option><option value="private">Private</option>
+                  </select>
+                  <select className={field} value={edit.join_mode} onChange={set("join_mode")} aria-label="Who can join">
+                    <option value="open">Open to join</option><option value="approval">Approval needed</option>
+                  </select>
+                  <button type="submit" disabled={busy === l.id} className="px-4 py-2 text-sm font-semibold text-white" style={{ background: "#008F70" }}>Save</button>
+                  <button type="button" onClick={() => setEdit(null)} className="text-sm underline">Cancel</button>
+                </form>
+              )}
             </div>
           );
         })}

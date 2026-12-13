@@ -1,4 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
+import audit_log
 from typing import Optional
 from datetime import datetime, timezone
 from bson import ObjectId
@@ -338,3 +340,52 @@ async def get_ladder(ladder_id: str, request: Request):
     if _is_admin(user):   # how many players are in a ladder is for admins only
         ladder["entry_count"] = len(entries)
     return ladder
+
+
+# ── Admin: edit and delete official ladders ───────────────────────────────────
+
+class LadderEdit(BaseModel):
+    city: str
+    sport: str
+    division_label: str
+    format: str
+
+
+async def _official(db, ladder_id: str) -> dict:
+    try:
+        ladder = await db.ladders.find_one({"_id": ObjectId(ladder_id)})
+    except Exception:
+        ladder = None
+    if not ladder or ladder.get("type") == "community":   # community ladders have their own routes
+        raise HTTPException(status_code=404, detail="Ladder not found")
+    return ladder
+
+
+@router.patch("/{ladder_id}")
+async def update_ladder(ladder_id: str, data: LadderEdit, request: Request):
+    db = request.app.state.db
+    admin = await require_admin(request, db)
+    ladder = await _official(db, ladder_id)
+    changes = data.model_dump()
+    if not all(v.strip() for v in changes.values()):
+        raise HTTPException(status_code=400, detail="City, sport, division and format are all required")
+    if ladder.get("entries") and any(changes[k] != ladder.get(k) for k in ("sport", "format")):
+        raise HTTPException(status_code=409, detail="Sport and format cannot change once players have joined")
+    await db.ladders.update_one({"_id": ladder["_id"]}, {"$set": changes})
+    await audit_log.record(db, admin, "ladder.update", "ladder", ladder_id, f"{data.city} {data.division_label}",
+                           after=changes, request=request)
+    return {"ok": True}
+
+
+@router.delete("/{ladder_id}")
+async def delete_ladder(ladder_id: str, request: Request):
+    """Removes the ladder, its standings and its challenges. Matches already played are kept."""
+    db = request.app.state.db
+    admin = await require_admin(request, db)
+    ladder = await _official(db, ladder_id)
+    await db.ladder_challenges.delete_many({"ladder_id": ladder_id})
+    await db.ladders.delete_one({"_id": ladder["_id"]})
+    await audit_log.record(db, admin, "ladder.delete", "ladder", ladder_id,
+                           f"{ladder.get('city', '')} {ladder.get('division_label', '')}",
+                           meta={"players": len(ladder.get("entries", []))}, request=request)
+    return {"ok": True}

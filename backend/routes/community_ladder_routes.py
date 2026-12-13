@@ -175,6 +175,22 @@ async def update_ladder(ladder_id: str, body: LadderPatch, request: Request):
     return await cl.view(db, ladder, user)
 
 
+@router.delete("/{ladder_id}")
+async def delete(ladder_id: str, request: Request):
+    """Admin: remove a ladder for good. A live ladder with players must be closed first, so they are told."""
+    db = request.app.state.db
+    user = await get_current_user(request, db)
+    if not cl.is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    ladder = await _wrap(cl.load)(db, ladder_id)
+    if ladder["status"] in ("active", "paused") and len(cl.lr.live(ladder.get("entries", []))) > 1:
+        raise HTTPException(status_code=409, detail="Close this ladder first so its players are told, then delete it")
+    await db.ladder_invites.delete_many({"ladder_id": ladder_id})
+    await db.ladders.delete_one({"_id": ladder["_id"]})
+    await audit_log.record(db, user, "community_ladder.delete", "ladder", ladder_id, ladder["name"], request=request)
+    return {"ok": True}
+
+
 @router.post("/{ladder_id}/publish")
 async def publish(ladder_id: str, body: PartnerIn, request: Request):
     db = request.app.state.db
@@ -314,4 +330,4 @@ async def admin_list(request: Request):
     return [{"id": str(r["_id"]), "name": r["name"], "owner_name": r.get("owner_name", ""), "sport": r["sport"], "format": r["format"],
              "city": r["city"], "status": r["status"], "visibility": r["visibility"], "ranking_method": r["ranking_method"],
              "participants": len(cl.lr.live(r.get("entries", []))), "max_participants": r["max_participants"],
-             "created_at": r["created_at"]} for r in rows]
+             "created_at": r["created_at"], "join_mode": r.get("join_mode", "open"), "description": r.get("description", "")} for r in rows]

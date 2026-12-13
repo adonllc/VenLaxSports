@@ -68,6 +68,7 @@ export default function AdminDashboard() {
   const [ladders, setLadders] = useState([]);
   const [ladderForm, setLadderForm] = useState({ city: "", sport: "tennis", division_label: "Intermediate", format: "singles" });
   const [ladderMsg, setLadderMsg] = useState("");
+  const [ladderEdit, setLadderEdit] = useState(null);
   const [showRRForm, setShowRRForm] = useState(false);
   const [showClosedLeagues, setShowClosedLeagues] = useState(false);
   // Live = running, or registration open in a city that is open. "Opening soon" = registration in a city not open yet (same rule as the public Leagues page).
@@ -146,6 +147,18 @@ export default function AdminDashboard() {
       alert(`User ${email} deleted successfully`);
     } catch (e) {
       alert(`Failed to delete user: ${e.response?.data?.detail || e.message}`);
+    }
+  };
+
+  const ladderCall = async (request, done, reload) => {
+    try {
+      await request();
+      setLadderEdit(null);
+      setLadderMsg(done);
+      reload();
+    } catch (e) {
+      const d = e.response?.data?.detail;
+      setLadderMsg(typeof d === "string" ? d : "That did not work.");
     }
   };
 
@@ -873,19 +886,54 @@ export default function AdminDashboard() {
               ) : (
                 <div className="divide-y" style={{ borderColor: "#F3F4F6" }}>
                   {ladders.filter((l) => l.type !== "community").map((l) => (
-                    <div key={l.id} className="px-5 py-4 flex items-center justify-between">
+                    <div key={l.id} className="px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
                       <div>
                         <p className="font-medium" style={{ color: "#3D3D3D" }}>{l.city} — {l.division_label} {l.sport.charAt(0).toUpperCase() + l.sport.slice(1)} ({l.format})</p>
                         <p className="text-xs mt-0.5" style={{ color: "#6B7280" }}>{l.entry_count ?? 0} players</p>
                       </div>
-                      <a
-                        href={`/ladders/${l.id}`}
-                        className="text-xs font-semibold hover:underline"
-                        style={{ color: "#B7791F" }}
-                        data-testid={`admin-ladder-view-${l.id}`}
-                      >
-                        View →
-                      </a>
+                      <div className="flex gap-3 items-center">
+                        <a
+                          href={`/ladders/${l.id}`}
+                          className="text-xs font-semibold hover:underline"
+                          style={{ color: "#B7791F" }}
+                          data-testid={`admin-ladder-view-${l.id}`}
+                        >
+                          View →
+                        </a>
+                        <button onClick={() => setLadderEdit({ id: l.id, city: l.city, sport: l.sport, division_label: l.division_label, format: l.format || "singles", locked: (l.entry_count ?? 0) > 0 })} className="text-xs font-semibold underline" data-testid={`admin-ladder-edit-${l.id}`}>Edit</button>
+                        <button
+                          onClick={() => window.confirm(`Delete the ${l.city} ${l.division_label} ladder? Its ${l.entry_count ?? 0} player standing(s) are removed. This cannot be undone.`) &&
+                            ladderCall(() => axios.delete(`${API}/ladders/${l.id}`, { withCredentials: true }), "Ladder deleted.", fetchLadders)}
+                          className="text-xs font-semibold underline" style={{ color: "#B42318" }} data-testid={`admin-ladder-delete-${l.id}`}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                      {ladderEdit?.id === l.id && (
+                        <form
+                          className="w-full flex flex-wrap gap-2 items-center"
+                          data-testid="admin-ladder-edit-form"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const { id, locked, ...body } = ladderEdit;
+                            ladderCall(() => axios.patch(`${API}/ladders/${id}`, body, { withCredentials: true }), "Ladder saved.", fetchLadders);
+                          }}
+                        >
+                          <input className="text-sm px-3 py-2 border border-gray-200" value={ladderEdit.city} onChange={(e) => setLadderEdit((f) => ({ ...f, city: e.target.value }))} required aria-label="City" />
+                          <select className="text-sm px-3 py-2 border border-gray-200 bg-white" value={ladderEdit.sport} disabled={ladderEdit.locked} onChange={(e) => setLadderEdit((f) => ({ ...f, sport: e.target.value }))} aria-label="Sport">
+                            {SPORTS.map((sp) => <option key={sp} value={sp}>{sp.charAt(0).toUpperCase() + sp.slice(1)}</option>)}
+                          </select>
+                          <select className="text-sm px-3 py-2 border border-gray-200 bg-white" value={ladderEdit.division_label} onChange={(e) => setLadderEdit((f) => ({ ...f, division_label: e.target.value }))} aria-label="Division">
+                            {["Beginner", "Intermediate", "Advanced", "Competitive"].map((d) => <option key={d} value={d}>{d}</option>)}
+                          </select>
+                          <select className="text-sm px-3 py-2 border border-gray-200 bg-white" value={ladderEdit.format} disabled={ladderEdit.locked} onChange={(e) => setLadderEdit((f) => ({ ...f, format: e.target.value }))} aria-label="Format">
+                            <option value="singles">Singles</option><option value="doubles">Doubles</option>
+                          </select>
+                          <button type="submit" className="px-4 py-2 text-sm font-semibold text-white" style={{ background: "#008F70" }}>Save</button>
+                          <button type="button" onClick={() => setLadderEdit(null)} className="text-sm underline">Cancel</button>
+                          {ladderEdit.locked && <span className="text-xs" style={{ color: "#6B7280" }}>Sport and format are locked once players join.</span>}
+                        </form>
+                      )}
                     </div>
                   ))}
                 </div>
