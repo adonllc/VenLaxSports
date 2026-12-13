@@ -51,6 +51,10 @@ export default function PlayCompete() {
             <p className="text-sm mt-1" style={{ color: "#4C4C4C" }}>Start a ladder for your friends or your city. VENLAX keeps the rankings. No admin needed.</p>
           </Link>
         </div>
+        <Link to="/cups" className="block bg-white p-6 mt-4 hover:shadow-md transition-shadow" style={{ border: "1px solid #E5E7EB" }} data-testid="play-cups">
+          <h2 className="font-heading font-bold text-lg" style={{ color: "#1D1D1D" }}>Cups</h2>
+          <p className="text-sm mt-1" style={{ color: "#4C4C4C" }}>Short, free challenge events: a weekend, two weeks or a month. Play, confirm, win the table.</p>
+        </Link>
         {mine.length > 0 && (
           <div className="mt-10" data-testid="play-my-ladders">
             <h2 className="font-heading font-bold text-lg mb-3" style={{ color: "#1D1D1D" }}>Your community ladders</h2>

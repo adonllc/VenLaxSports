@@ -41,6 +41,8 @@ const JoinFlow = lazy(() => import("./pages/JoinFlow"));
 const OAuthCallback = lazy(() => import("./pages/OAuthCallback"));
 const DoublesInviteConfirm = lazy(() => import("./pages/DoublesInviteConfirm"));
 const Ladders = lazy(() => import("./pages/Ladders"));
+const CupDetail = lazy(() => import("./pages/Cups"));
+const CupList = lazy(() => import("./pages/Cups").then((m) => ({ default: m.CupList })));
 const LadderDetail = lazy(() => import("./pages/LadderDetail"));
 const PlayCompete = lazy(() => import("./pages/PlayCompete"));
 const CommunityLadderCreate = lazy(() => import("./pages/CommunityLadderCreate"));
@@ -98,6 +100,8 @@ function AppRouter() {
           <Route path="/join" element={<JoinFlow />} />
           <Route path="/auth/callback" element={<OAuthCallback />} />
           <Route path="/doubles-invite/confirm" element={<DoublesInviteConfirm />} />
+          <Route path="/cups" element={<CupList />} />
+          <Route path="/cups/:slug" element={<CupDetail />} />
           <Route path="/ladders" element={<Ladders />} />
           <Route path="/ladders/:id" element={<LadderDetail />} />
           <Route path="/play" element={<PlayCompete />} />

@@ -12,6 +12,7 @@ import { AuditLogTab, TeamTab } from "../components/AdminSecurityTabs";
 import DashboardTab from "../components/DashboardTab";
 import LeagueOverviewDrawer from "../components/LeagueOverviewDrawer";
 import ComingSoonAdmin from "../components/ComingSoonAdmin";
+import CupsAdmin from "../components/CupsAdmin";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
 import { useSiteSettings } from "../contexts/SiteSettingsContext";
@@ -942,6 +943,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {tab === "ladders" && <CupsAdmin />}
         {tab === "ladders" && <CommunityLaddersPanel />}
         {tab === "ladders" && <OpenChallengesPanel />}
         {tab === "seasons" && <SeasonsTab />}
